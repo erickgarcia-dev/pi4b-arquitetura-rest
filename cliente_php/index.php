@@ -4,11 +4,32 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/api_client.php';
 
+/**
+ * Escapa caracteres especiais HTML para prevenção contra XSS (Risco 6.6).
+ */
+function e(mixed $valor): string
+{
+    return htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
+ * Traduz os códigos de erro JSON da API em mensagens amigáveis ao usuário.
+ */
+function mensagem_erro_amigavel(?string $codigo_erro): string
+{
+    return match ($codigo_erro) {
+        'campos_obrigatorios_ausentes' => 'Preencha todos os campos obrigatórios (Nome, Matrícula e Curso).',
+        'matricula_ja_cadastrada' => 'A matrícula informada já está cadastrada no sistema.',
+        'aluno_nao_encontrado' => 'O aluno solicitado não foi encontrado na base de dados.',
+        default => (string) $codigo_erro,
+    };
+}
+
 $mensagem_sucesso = null;
 $mensagem_erro = null;
 $aluno_edicao = null;
 
-// 1. Processa ações de escrita (POST, PUT, DELETE)
+// 1. Processa ações de escrita (POST, PUT, DELETE via formulário PHP)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $acao = $_POST['acao'] ?? '';
 
@@ -23,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['ok']) {
             $mensagem_sucesso = 'Aluno cadastrado com sucesso! (HTTP 201 Created)';
         } else {
-            $mensagem_erro = 'Erro ao cadastrar aluno: ' . ($res['erro'] ?? 'falha_desconhecida');
+            $mensagem_erro = mensagem_erro_amigavel($res['erro']);
         }
     } elseif ($acao === 'atualizar') {
         $id = (int) ($_POST['id'] ?? 0);
@@ -37,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['ok']) {
             $mensagem_sucesso = "Dados do aluno #{$id} atualizados com sucesso! (HTTP 200 OK)";
         } else {
-            $mensagem_erro = 'Erro ao atualizar aluno: ' . ($res['erro'] ?? 'falha_desconhecida');
+            $mensagem_erro = mensagem_erro_amigavel($res['erro']);
         }
     } elseif ($acao === 'excluir') {
         $id = (int) ($_POST['id'] ?? 0);
@@ -46,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['ok']) {
             $mensagem_sucesso = "Aluno #{$id} removido com sucesso! (HTTP 200 OK)";
         } else {
-            $mensagem_erro = 'Erro ao remover aluno: ' . ($res['erro'] ?? 'falha_desconhecida');
+            $mensagem_erro = mensagem_erro_amigavel($res['erro']);
         }
     }
 }
@@ -59,20 +80,26 @@ if (isset($_GET['editar'])) {
     if ($res_busca['ok'] && is_array($res_busca['dados'])) {
         $aluno_edicao = $res_busca['dados'];
     } else {
-        $mensagem_erro = 'Erro ao carregar aluno para edição: ' . ($res_busca['erro'] ?? 'aluno_nao_encontrado');
+        $mensagem_erro = mensagem_erro_amigavel($res_busca['erro']);
     }
 }
 
 // 3. Consulta a lista completa de alunos para exibição (GET /alunos)
 $res_lista = requisitar_api('GET', API_BASE_URL);
-$alunos = ($res_lista['ok'] && is_array($res_lista['dados'])) ? $res_lista['dados'] : [];
+$alunos = [];
+
+if ($res_lista['ok'] && is_array($res_lista['dados'])) {
+    $alunos = $res_lista['dados'];
+} elseif ($mensagem_erro === null) {
+    $mensagem_erro = mensagem_erro_amigavel($res_lista['erro']);
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestão Acadêmica — Cliente Web PHP</title>
+    <title>Gestão Acadêmica — Cliente Web PHP (API REST)</title>
     <style>
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { background: #f4f6f9; color: #1f2937; margin: 0; padding: 24px; }
@@ -108,38 +135,38 @@ $alunos = ($res_lista['ok'] && is_array($res_lista['dados'])) ? $res_lista['dado
     </header>
 
     <?php if ($mensagem_sucesso !== null): ?>
-        <div class="alerta alerta-sucesso"><?= $mensagem_sucesso ?></div>
+        <div class="alerta alerta-sucesso"><?= e($mensagem_sucesso) ?></div>
     <?php endif; ?>
 
     <?php if ($mensagem_erro !== null): ?>
-        <div class="alerta alerta-erro"><?= $mensagem_erro ?></div>
+        <div class="alerta alerta-erro"><?= e($mensagem_erro) ?></div>
     <?php endif; ?>
 
     <div class="card">
-        <h2><?= $aluno_edicao ? 'Editar Aluno #' . $aluno_edicao['id'] : 'Cadastrar Novo Aluno' ?></h2>
+        <h2><?= $aluno_edicao ? 'Editar Aluno #' . e($aluno_edicao['id']) : 'Cadastrar Novo Aluno' ?></h2>
         <form method="POST" action="index.php">
             <input type="hidden" name="acao" value="<?= $aluno_edicao ? 'atualizar' : 'criar' ?>">
             <?php if ($aluno_edicao): ?>
-                <input type="hidden" name="id" value="<?= $aluno_edicao['id'] ?>">
+                <input type="hidden" name="id" value="<?= e($aluno_edicao['id']) ?>">
             <?php endif; ?>
 
             <div class="form-grid">
                 <div>
                     <label for="nome">Nome Completo</label>
                     <input type="text" id="nome" name="nome" required
-                           value="<?= $aluno_edicao['nome'] ?? '' ?>"
+                           value="<?= e($aluno_edicao['nome'] ?? '') ?>"
                            placeholder="Ex.: Maria Silva">
                 </div>
                 <div>
                     <label for="matricula">Matrícula</label>
                     <input type="text" id="matricula" name="matricula" required
-                           value="<?= $aluno_edicao['matricula'] ?? '' ?>"
+                           value="<?= e($aluno_edicao['matricula'] ?? '') ?>"
                            placeholder="Ex.: 2026003">
                 </div>
                 <div>
                     <label for="curso">Curso</label>
                     <input type="text" id="curso" name="curso" required
-                           value="<?= $aluno_edicao['curso'] ?? '' ?>"
+                           value="<?= e($aluno_edicao['curso'] ?? '') ?>"
                            placeholder="Ex.: Análise e Desenvolvimento de Sistemas">
                 </div>
             </div>
@@ -156,7 +183,7 @@ $alunos = ($res_lista['ok'] && is_array($res_lista['dados'])) ? $res_lista['dado
     <div class="card">
         <h2>Alunos Cadastrados (GET /alunos)</h2>
         <?php if (empty($alunos)): ?>
-            <p class="vazio">Nenhum aluno cadastrado no momento.</p>
+            <p class="vazio">Nenhum aluno cadastrado ou serviço indisponível no momento.</p>
         <?php else: ?>
             <table>
                 <thead>
@@ -171,16 +198,16 @@ $alunos = ($res_lista['ok'] && is_array($res_lista['dados'])) ? $res_lista['dado
                 <tbody>
                     <?php foreach ($alunos as $aluno): ?>
                         <tr>
-                            <td><?= $aluno['id'] ?></td>
-                            <td><?= $aluno['nome'] ?></td>
-                            <td><?= $aluno['matricula'] ?></td>
-                            <td><?= $aluno['curso'] ?></td>
+                            <td><?= e($aluno['id']) ?></td>
+                            <td><?= e($aluno['nome']) ?></td>
+                            <td><?= e($aluno['matricula']) ?></td>
+                            <td><?= e($aluno['curso']) ?></td>
                             <td class="acoes">
-                                <a href="index.php?editar=<?= $aluno['id'] ?>" class="btn btn-editar">Editar</a>
+                                <a href="index.php?editar=<?= e($aluno['id']) ?>" class="btn btn-editar">Editar</a>
                                 <form method="POST" action="index.php" style="display:inline;"
                                       onsubmit="return confirm('Deseja remover este aluno?');">
                                     <input type="hidden" name="acao" value="excluir">
-                                    <input type="hidden" name="id" value="<?= $aluno['id'] ?>">
+                                    <input type="hidden" name="id" value="<?= e($aluno['id']) ?>">
                                     <button type="submit" class="btn btn-excluir">Excluir</button>
                                 </form>
                             </td>

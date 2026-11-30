@@ -30,12 +30,13 @@ function requisitar_api(string $metodo, string $url, ?array $payload = null): ar
     $contexto = stream_context_create(['http' => $opcoes_http]);
     $resposta_bruta = @file_get_contents($url, false, $contexto);
 
+    // Tratamento de indisponibilidade da camada de serviços (Risco 6.2)
     if ($resposta_bruta === false || empty($http_response_header)) {
         return [
             'ok' => false,
             'status' => 0,
             'dados' => null,
-            'erro' => 'API indisponível',
+            'erro' => 'Não foi possível conectar à API REST (http://127.0.0.1:5000). Verifique se o servidor Flask está em execução.',
         ];
     }
 
