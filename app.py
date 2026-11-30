@@ -152,6 +152,21 @@ def atualizar_aluno(aluno_id):
         return jsonify({"erro": "matricula_ja_cadastrada"}), 400
 
 
+@app.route("/alunos/<int:aluno_id>", methods=["DELETE"])
+def remover_aluno(aluno_id):
+    """DELETE /alunos/<id>: remove um aluno existente (200 OK) ou retorna 404."""
+    with closing(obter_conexao()) as conexao:
+        cursor = conexao.cursor()
+        cursor.execute("SELECT id FROM alunos WHERE id = ?", (aluno_id,))
+        if cursor.fetchone() is None:
+            return jsonify({"erro": "aluno_nao_encontrado"}), 404
+
+        cursor.execute("DELETE FROM alunos WHERE id = ?", (aluno_id,))
+        conexao.commit()
+
+    return jsonify({"mensagem": "aluno_removido_com_sucesso"}), 200
+
+
 @app.errorhandler(404)
 def rota_nao_encontrada(_erro):
     return jsonify({"erro": "recurso_nao_encontrado"}), 404
