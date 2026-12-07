@@ -1,16 +1,16 @@
 # Modelagem e Implementação de API REST para Integração de Sistemas
 
-Projeto desenvolvido para a disciplina **Projeto Integrador IV-B** do curso Superior de Tecnologia em **Análise e Desenvolvimento de Sistemas** da **Universidade Católica de Pelotas (UCPel)**[cite: 3, 4].
+Projeto desenvolvido para a disciplina **Projeto Integrador IV-B** do curso Superior de Tecnologia em **Análise e Desenvolvimento de Sistemas** da **Universidade Católica de Pelotas (UCPel)**.
 
-* **Autores:** Érick Ferreira Garcia e João Ortiz[cite: 3, 4]
-* **Docentes Orientadores:** Prof. Alessander Osorio e Profa. Morgana Macedo Azevedo da Rosa[cite: 3, 4]
-* **Ano:** 2026[cite: 3, 4]
+* **Autores:** Érick Ferreira Garcia e João Ortiz
+* **Docentes Orientadores:** Prof. Alessander Osorio e Profa. Morgana Macedo Azevedo da Rosa
+* **Ano:** 2026
 
 ---
 
 ## Visão Geral e Arquitetura
 
-O sistema implementa um cenário de **Gestão Acadêmica** (recurso `/alunos`) estruturado em **três camadas lógicas** desacopladas, comunicando-se via protocolo **HTTP** e troca de mensagens padronizadas em **JSON**[cite: 5, 11, 14]:
+O sistema implementa um cenário de **Gestão Acadêmica** (recurso `/alunos`) estruturado em **três camadas lógicas** desacopladas, comunicando-se via protocolo **HTTP** e troca de mensagens padronizadas em **JSON**:
 
 ```text
 ┌─────────────────────────┐      HTTP / JSON      ┌─────────────────────────┐      SQL Parametrizado      ┌─────────────────────────┐
@@ -19,9 +19,9 @@ O sistema implementa um cenário de **Gestão Acadêmica** (recurso `/alunos`) e
 └─────────────────────────┘    Status 200..404    └─────────────────────────┘          Registros          └─────────────────────────┘
 ```
 
-* **Camada de Persistência (`SQLite`):** Armazena a tabela `alunos` no arquivo `banco_pi.db` (gerado automaticamente na primeira execução com 2 registros iniciais), garantindo chave primária autoincremental (`id`) e restrição de unicidade (`UNIQUE`) no campo `matricula`[cite: 12, 13, 17].
-* **Camada de Serviços (`Python + Flask`):** API RESTful *stateless* (`app.py`) que centraliza o acesso ao banco de dados, valida regras de negócio, habilita CORS (`flask-cors`) e devolve todas as respostas — inclusive erros — em JSON[cite: 9, 13].
-* **Camada de Apresentação (`PHP 8.3`):** Cliente web (`cliente_php/`) que consome os endpoints via requisições HTTP *server-side*, sem acesso direto ao banco de dados, aplicando sanitização com `htmlspecialchars` (prevenção contra XSS) e tratamento amigável de erros[cite: 9, 13, 14, 31, 34].
+* **Camada de Persistência (`SQLite`):** Armazena a tabela `alunos` no arquivo `banco_pi.db` (gerado automaticamente na primeira execução com 2 registros iniciais), garantindo chave primária autoincremental (`id`) e restrição de unicidade (`UNIQUE`) no campo `matricula`.
+* **Camada de Serviços (`Python + Flask`):** API RESTful *stateless* (`app.py`) que centraliza o acesso ao banco de dados, valida regras de negócio, habilita CORS (`flask-cors`) e devolve todas as respostas — inclusive erros — em JSON.
+* **Camada de Apresentação (`PHP 8.3`):** Cliente web (`cliente_php/`) que consome os endpoints via requisições HTTP *server-side*, sem acesso direto ao banco de dados, aplicando sanitização com `htmlspecialchars` (prevenção contra XSS) e tratamento amigável de erros.
 
 ---
 
@@ -40,7 +40,7 @@ pi4b-arquitetura-rest/
 
 ## Contrato dos Endpoints REST
 
-Todas as requisições com corpo utilizam `Content-Type: application/json`, e erros seguem o padrão `{"erro": "descricao_do_erro"}`[cite: 15].
+Todas as requisições com corpo utilizam `Content-Type: application/json`, e erros seguem o padrão `{"erro": "descricao_do_erro"}`.
 
 | Método | Rota | Descrição | Sucesso | Erros Documentados |
 | :--- | :--- | :--- | :--- | :--- |
@@ -91,7 +91,7 @@ pip install flask flask-cors
 python app.py
 ```
 
-A API ficará disponível em `http://127.0.0.1:5000/alunos`[cite: 17].
+A API ficará disponível em `http://127.0.0.1:5000/alunos`.
 
 ### 3. Iniciar a Camada de Apresentação (Cliente PHP — Porta 8080)
 
@@ -107,7 +107,7 @@ Acesse `http://127.0.0.1:8080` no navegador para utilizar a interface web integr
 
 ## Segurança e Boas Práticas Implementadas
 
-* **Prevenção contra SQL Injection:** Consultas executadas via parâmetros (`?`) no módulo `sqlite3`[cite: 12, 33].
-* **Prevenção contra XSS:** Escape de caracteres especiais HTML via `htmlspecialchars` em todas as saídas renderizadas no cliente PHP[cite: 31, 34].
-* **Resiliência na Integração:** Tratamento de *timeout* e indisponibilidade da API na camada cliente, exibindo alertas claros sem quebra da interface[cite: 32].
-* **Versionamento:** Desenvolvimento incremental organizado em *feature branches* integradas à `main` via Pull Requests[cite: 16].
+* **Prevenção contra SQL Injection:** Consultas executadas via parâmetros (`?`) no módulo `sqlite3`.
+* **Prevenção contra XSS:** Escape de caracteres especiais HTML via `htmlspecialchars` em todas as saídas renderizadas no cliente PHP.
+* **Resiliência na Integração:** Tratamento de *timeout* e indisponibilidade da API na camada cliente, exibindo alertas claros sem quebra da interface.
+* **Versionamento:** Desenvolvimento incremental organizado em *feature branches* integradas à `main` via Pull Requests.
